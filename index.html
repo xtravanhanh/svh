@@ -3,84 +3,209 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Scanner App Kho Hàng</title>
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <title>Scanner Kho Hàng - Pro</title>
+    <script src="https://unpkg.com/html5-qrcode@latest/html5-qrcode.min.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; padding: 10px; margin: 0; background: #f4f4f9; }
-        #reader-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; min-height: 250px;}
-        #reader { width: 100%; }
-        .scan-line { position: absolute; top: 50%; left: 10%; width: 80%; height: 2px; background: red; box-shadow: 0 0 10px red; z-index: 10; pointer-events: none;}
-        .form-group { margin: 15px 0; padding: 15px; background: #fff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        input[type="text"] { width: 100%; padding: 12px; margin-top: 5px; box-sizing: border-box; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
-        button { width: 100%; padding: 14px; margin-top: 10px; font-size: 16px; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; text-transform: uppercase; }
-        .btn-add { background: #28a745; color: white; }
-        .btn-sync { background: #007bff; color: white; margin-top: 20px; }
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 10px; 
+            margin: 0; 
+            background: #f4f4f9; 
+        }
+        #reader-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 500px; 
+            margin: 0 auto; 
+            background: #000; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            min-height: 280px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        #reader { width: 100%; height: 100%; }
+        .scan-line { 
+            position: absolute; 
+            top: 50%; 
+            left: 10%; 
+            width: 80%; 
+            height: 3px; 
+            background: linear-gradient(90deg, transparent, #00ff00, transparent); 
+            box-shadow: 0 0 15px #00ff00; 
+            z-index: 10; 
+            pointer-events: none;
+            animation: scan 2s linear infinite;
+        }
+        @keyframes scan {
+            0% { top: 30%; }
+            100% { top: 70%; }
+        }
+        .form-group { 
+            margin: 15px 0; 
+            padding: 15px; 
+            background: #fff; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+        }
+        input[type="text"] { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            box-sizing: border-box; 
+            font-size: 17px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+        }
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            margin: 8px 0; 
+            font-size: 16px; 
+            font-weight: bold; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+        }
+        .btn-start { background: #6f42c1; color: white; }
         .btn-torch { background: #ffc107; color: #000; }
-        .btn-start { background: #6f42c1; color: white; margin-bottom: 10px; }
+        .btn-file { background: #17a2b8; color: white; }
+        .btn-add { background: #28a745; color: white; }
+        .btn-sync { background: #007bff; color: white; }
+        .btn-clear { background: #dc3545; color: white; }
+
+        .data-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border-left: 4px solid #28a745;
+        }
     </style>
 </head>
 <body>
+    <button class="btn-start" onclick="initScanner()">📷 BẬT CAMERA</button>
 
-    <button class="btn-start" onclick="initScanner()">BẬT CAMERA (Dành cho iOS/Android)</button>
     <div id="reader-container">
         <div id="reader"></div>
         <div class="scan-line"></div>
     </div>
 
     <div class="form-group">
-        <button class="btn-torch" onclick="toggleTorch()">BẬT/TẮT ĐÈN FLASH</button>
-        <label>Mã UPC:</label>
-        <input type="text" id="upc-input" readonly placeholder="Quét hoặc nhấn Bật Camera...">
-        <label>Mã SKU:</label>
-        <input type="text" id="sku-input" placeholder="Gõ SKU và nhấn Enter...">
-        <button class="btn-add" onclick="saveToLocal()">Lưu Tạm (Offline)</button>
+        <button class="btn-torch" onclick="toggleTorch()">🔦 BẬT/TẮT FLASH</button>
+        <button class="btn-file" onclick="scanFromFile()">📁 QUÉT TỪ ẢNH</button>
+
+        <label><strong>Mã UPC / Barcode:</strong></label>
+        <input type="text" id="upc-input" placeholder="Quét hoặc nhập tay mã UPC..." style="font-size: 18px; font-weight: bold;">
+
+        <label><strong>Mã SKU:</strong></label>
+        <input type="text" id="sku-input" placeholder="Nhập SKU và nhấn Enter..." style="font-size: 18px;">
+
+        <button class="btn-add" onclick="saveToLocal()">✅ LƯU TẠM (Offline)</button>
     </div>
 
-    <button class="btn-sync" onclick="syncToSheet()">ĐỒNG BỘ LÊN GOOGLE SHEET</button>
+    <button class="btn-sync" onclick="syncToSheet()">🔄 ĐỒNG BỘ LÊN GOOGLE SHEET</button>
+    <button class="btn-clear" onclick="clearLocalData()">🗑️ XÓA TẤT CẢ DỮ LIỆU CHỜ</button>
 
-    <div id="local-list">
-        <h3>Dữ liệu chờ: <span id="count" style="color: red;">0</span></h3>
+    <div class="form-group">
+        <h3>Dữ liệu chờ đồng bộ: <span id="count" style="color: red;">0</span> mục</h3>
         <div id="data-items"></div>
     </div>
 
     <script>
-        const scriptURL = 'https://script.google.com/macros/s/AKfycbzAtFD4OrMH3tMOXfs-D27rsdrG3qz_-ODW23sXCTBZF7WF2483x2xNGiGx9n5z981X/exec';
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwUiMHSlNMEs5pLvtefQh0bgfgDwRcJjpsnjiAS10Omy83xoOwUKwKDrD-xcORhRXth/exec';
+        
         let localData = [];
-        let html5QrcodeScanner;
+        let html5QrcodeScanner = null;
         let isTorchOn = false;
 
         function initScanner() {
             if (html5QrcodeScanner) {
-                html5QrcodeScanner.clear();
+                html5QrcodeScanner.clear().catch(() => {});
             }
+
             html5QrcodeScanner = new Html5Qrcode("reader");
-            const config = { 
-                fps: 15, 
-                qrbox: { width: 250, height: 100 },
-                formatsToSupport: [ 
-                    Html5QrcodeSupportedFormats.CODE_128, 
-                    Html5QrcodeSupportedFormats.EAN_13, 
-                    Html5QrcodeSupportedFormats.UPC_A 
-                ]
+
+            const config = {
+                fps: 20,
+                qrbox: { width: 420, height: 160 },
+                aspectRatio: 1.777778,
+                formatsToSupport: [
+                    Html5QrcodeSupportedFormats.UPC_A,
+                    Html5QrcodeSupportedFormats.UPC_E,
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8,
+                    Html5QrcodeSupportedFormats.CODE_128,
+                    Html5QrcodeSupportedFormats.CODE_39
+                ],
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
             };
 
-            html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess)
-            .catch(err => alert("Lỗi Camera: Hãy đảm bảo bạn đã cấp quyền truy cập."));
+            const cameraConfig = { 
+                facingMode: { exact: "environment" },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            };
+
+            html5QrcodeScanner.start(cameraConfig, config, onScanSuccess)
+                .then(() => {
+                    console.log("✅ Camera started successfully");
+                })
+                .catch(err => {
+                    console.error("Camera Error:", err);
+                    
+                    let message = "Không thể mở camera.\n\n";
+                    
+                    if (err.name === "NotAllowedError" || err.message.includes("Permission")) {
+                        message += "❌ Bạn chưa cấp quyền Camera.\nVui lòng cho phép và tải lại trang.";
+                    } else if (err.name === "NotFoundError") {
+                        message += "❌ Không tìm thấy camera.";
+                    } else if (err.name === "NotReadableError") {
+                        message += "❌ Camera đang bị chiếm dụng bởi ứng dụng khác.\nĐóng app Camera/Zoom và thử lại.";
+                    } else if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+                        message += "❌ Phải chạy trên HTTPS.\nKhông mở file HTML trực tiếp từ máy tính.";
+                    } else {
+                        message += "Lỗi: " + err.message;
+                    }
+                    
+                    alert(message);
+                });
         }
 
         function toggleTorch() {
+            if (!html5QrcodeScanner) return;
             isTorchOn = !isTorchOn;
-            if (html5QrcodeScanner) {
-                html5QrcodeScanner.applyVideoConstraints({ advanced: [{ torch: isTorchOn }] }).catch(() => alert("Thiết bị không hỗ trợ Flash"));
+            html5QrcodeScanner.applyVideoConstraints({
+                advanced: [{ torch: isTorchOn }]
+            }).catch(() => {
+                alert("Thiết bị không hỗ trợ Flash.");
+            });
+        }
+
+        function scanFromFile() {
+            if (!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5Qrcode("reader");
             }
+            html5QrcodeScanner.scanFile(true)
+                .then(decodedText => {
+                    document.getElementById('upc-input').value = decodedText;
+                    playBeep();
+                    document.getElementById('sku-input').focus();
+                    alert("✅ Đã quét thành công từ ảnh!");
+                })
+                .catch(err => {
+                    alert("Không quét được từ ảnh. Vui lòng thử ảnh khác.\n\n" + err);
+                });
         }
 
         function playBeep() {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            osc.frequency.value = 1000;
-            osc.connect(ctx.destination);
-            osc.start(); osc.stop(ctx.currentTime + 0.1);
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.frequency.value = 1000;
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.08);
+            } catch(e) {}
         }
 
         function onScanSuccess(decodedText) {
@@ -88,33 +213,107 @@
             if (upcInput.value !== decodedText) {
                 playBeep();
                 upcInput.value = decodedText;
-                html5QrcodeScanner.pause(true); 
+                
+                html5QrcodeScanner.pause(true);
                 document.getElementById('sku-input').focus();
+                
+                setTimeout(() => {
+                    if (!document.getElementById('sku-input').value.trim()) {
+                        html5QrcodeScanner.resume();
+                    }
+                }, 2000);
             }
         }
 
+        function setupKeyboard() {
+            const skuInput = document.getElementById('sku-input');
+            const upcInput = document.getElementById('upc-input');
+
+            skuInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') saveToLocal();
+            });
+
+            upcInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && this.value.trim()) {
+                    skuInput.focus();
+                }
+            });
+        }
+
         function saveToLocal() {
-            const upc = document.getElementById('upc-input').value;
-            const sku = document.getElementById('sku-input').value;
-            if (!upc || !sku) return alert("Thiếu dữ liệu!");
-            localData.push({ upc, sku });
+            const upc = document.getElementById('upc-input').value.trim();
+            const sku = document.getElementById('sku-input').value.trim();
+
+            if (!upc || !sku) {
+                alert("Vui lòng nhập đầy đủ UPC và SKU!");
+                return;
+            }
+
+            localData.unshift({ upc, sku, time: new Date().toLocaleString('vi-VN') });
             updateUI();
+            
             document.getElementById('upc-input').value = '';
             document.getElementById('sku-input').value = '';
-            html5QrcodeScanner.resume();
+            
+            if (html5QrcodeScanner) html5QrcodeScanner.resume();
         }
 
         function updateUI() {
             document.getElementById('count').innerText = localData.length;
+            const container = document.getElementById('data-items');
+            container.innerHTML = '';
+
+            localData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'data-item';
+                div.innerHTML = `
+                    <strong>${item.upc}</strong> → ${item.sku}
+                    <small style="color:#666; display:block;">${item.time}</small>
+                `;
+                container.appendChild(div);
+            });
         }
 
-       function syncToSheet() {
-            if (localData.length === 0) return alert("Danh sách trống!");
-            fetch(scriptURL, { method: 'POST', body: JSON.stringify(localData) })
-            .then(() => { alert("Đồng bộ thành công!"); localData = []; updateTable(); })
-            .catch(() => alert("Lỗi mạng! Kiểm tra lại kết nối."));
+        async function syncToSheet() {
+            if (localData.length === 0) {
+                alert("Không có dữ liệu để đồng bộ!");
+                return;
+            }
+
+            try {
+                const response = await fetch(scriptURL, {
+                    method: 'POST',
+                    body: JSON.stringify(localData),
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.ok) {
+                    alert(`✅ Đồng bộ thành công ${localData.length} mục!`);
+                    localData = [];
+                    updateUI();
+                } else {
+                    throw new Error("Lỗi server");
+                }
+            } catch (err) {
+                alert("❌ Lỗi mạng! Dữ liệu vẫn được giữ lại.");
+                console.error(err);
+            }
         }
-        window.onload = () => {}; // Bỏ auto start để tránh xung đột quyền trên iOS
+
+        function clearLocalData() {
+            if (confirm("Xóa tất cả dữ liệu chờ?")) {
+                localData = [];
+                updateUI();
+            }
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (html5QrcodeScanner) html5QrcodeScanner.clear();
+        });
+
+        window.onload = () => {
+            setupKeyboard();
+        };
     </script>
 </body>
 </html>
